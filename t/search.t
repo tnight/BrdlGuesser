@@ -9,7 +9,7 @@ use lib 't/lib';
 use TestHelper;
 
 # Get ready for testing in general.
-use Test::More tests => 25;  # The number of tests we will run in this file.
+use Test::More tests => 28;  # The number of tests we will run in this file.
 
 # Get ready for App::Cmd testing in particular.
 use App::Cmd::Tester;
@@ -94,11 +94,6 @@ is($result->error, undef, 'threw no exceptions');
 is($result->exit_code, 0, 'numeric exit code is zero');
 is($result->stderr, '', 'nothing sent to stderr');
 
-# We assert that the output has a reasonable number of lines.
-cmp_ok($lineCount, '>=', 5, 'output has five or more lines');
-cmp_ok($lineCount, '<=', 300, 'output has 300 or fewer lines');
-### cmp_ok($lineCount, '<=', 10, 'output has ten or fewer lines');
-
 my @lines = split(/\R/, $result->stdout);
 $lineCount = scalar(@lines);
 
@@ -117,5 +112,35 @@ subtest 'Every line of output matches expected format' => sub {
     }
   }
 };
+
+#
+# Do a complex search like the one in my screenshot when the solution is LBBG (Lesser Black-backed Gull).
+#
+@optionNames = ('i','p','x');
+@optionValues = ('g:13,l:4','_b__','wesaropihuf');
+$result = test_app($brdlGuesser =>
+                   [
+                    'search',
+                    "-$optionNames[0]", $optionValues[0],
+                    "-$optionNames[1]", $optionValues[1],
+                    "-$optionNames[2]", $optionValues[2]
+                   ]
+                  );
+
+# No signs of an error condition.
+is($result->error, undef, 'threw no exceptions');
+is($result->exit_code, 0, 'numeric exit code is zero');
+is($result->stderr, '', 'nothing sent to stderr');
+
+@lines = split(/\R/, $result->stdout);
+$lineCount = scalar(@lines);
+
+# We assert that the output has the number of lines we expect.
+cmp_ok($lineCount, '==', 1, 'output has exactly one line');
+
+# We verify that the species code matches the solution we expect.
+my $regex = qr/^\s+1\.\s+LBBG:/;
+like($lines[0], $regex, 'our single line of output matches the expected result');
+
 
 # End of test script.
